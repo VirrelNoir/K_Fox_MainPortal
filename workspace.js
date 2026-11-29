@@ -470,7 +470,7 @@
   });
   function renderDentistryNotes(){const el=$("dentistryQuickNotes");if(!el)return;if(document.activeElement!==el)el.value=data.dentistryNotes[0]?.text||"";}
   $("dentistryQuickNotes")?.addEventListener("input",()=>{data.dentistryNotes=[{id:"notes",text:$("dentistryQuickNotes").value}];$("dentistryNotesFeedback").textContent="در حال ذخیره...";clearTimeout(window.__kfoxDentistryNotesTimer);window.__kfoxDentistryNotesTimer=setTimeout(async()=>{await persist();$("dentistryNotesFeedback").textContent="یادداشت‌ها ذخیره شدند.";},500);});
-  function renderDentistry(){renderDentistryClasses();renderDentistryCalendar();renderDentistryTasks();renderDentistryNotes();}
+  function renderDentistry(){renderDentistryClasses();renderDentistryCalendar();renderDentistryTasks();renderDentistryNotes();renderDentalLinks();renderDentalCredentials();}
   function renderAll(){renderTasks();renderDossiers();renderEvents();renderTraining();renderDashboard();renderJalaliCalendar();renderDentistry();window.dispatchEvent(new CustomEvent("kfox:training-data-updated"));}
   function finishWorkspaceEdit(formId,defaultLabel){
     const form=$(formId);if(!form)return;
