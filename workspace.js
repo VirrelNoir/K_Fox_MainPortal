@@ -395,7 +395,7 @@
       row.title=title.trim();row.url=url.trim();await persist();renderDentalLinks();
     });
     root.querySelectorAll("[data-link-delete]").forEach(button=>button.onclick=async()=>{
-      data.dentalLinks=data.dentalLinks.filter(x=>x.id!==button.dataset.linkDelete);await persist();renderDentalLinks();
+      markWorkspaceDeleted("dentalLinks",button.dataset.linkDelete);data.dentalLinks=data.dentalLinks.filter(x=>x.id!==button.dataset.linkDelete);await persist();renderDentalLinks();
     });
   }
   $("dentalLinkForm")?.addEventListener("submit",async event=>{
@@ -416,7 +416,7 @@
       row.service=service.trim();row.username=username;row.password=password;row.note=note;await persist();renderDentalCredentials();
     });
     root.querySelectorAll("[data-credential-delete]").forEach(button=>button.onclick=async()=>{
-      data.dentalCredentials=data.dentalCredentials.filter(x=>x.id!==button.dataset.credentialDelete);await persist();renderDentalCredentials();
+      markWorkspaceDeleted("dentalCredentials",button.dataset.credentialDelete);data.dentalCredentials=data.dentalCredentials.filter(x=>x.id!==button.dataset.credentialDelete);await persist();renderDentalCredentials();
     });
   }
   $("dentalCredentialForm")?.addEventListener("submit",async event=>{
