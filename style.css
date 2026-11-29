@@ -984,8 +984,11 @@ body.neon-off::before,body.neon-off::after{display:none!important;animation:none
 
 /* Calendar markers and date drill-down */
 .jalali-calendar-day.has-event::after{background:#e05252;box-shadow:0 0 7px #e05252}
-.jalali-calendar-day.has-reminder::before{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:#b78cff;bottom:5px;right:calc(50% - 8px);box-shadow:0 0 7px #b78cff}
-.jalali-calendar-day.has-event.has-reminder::after{left:calc(50% + 3px)}
+.jalali-calendar-day.has-reminder::before,.jalali-calendar-day.has-pending-task::before{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:#54217f;bottom:5px;right:calc(50% - 8px);box-shadow:0 0 7px #54217f}
+.jalali-calendar-day.has-completed-task::after{background:#e05252;box-shadow:0 0 8px #e05252}
+.jalali-calendar-day.has-event.has-reminder::after,.jalali-calendar-day.has-event.has-completed-task::after{left:calc(50% + 3px)}
+.jalali-calendar-day.has-pending-task.has-completed-task::before{right:calc(50% - 8px)}
+.jalali-calendar-day.has-event.has-pending-task::before{right:calc(50% - 8px)}
 .calendar-day-details{margin:-12px 0 26px}
 .calendar-day-details[hidden]{display:none}
 .calendar-day-items{display:grid;gap:8px;padding-top:14px}
@@ -993,7 +996,11 @@ body.neon-off::before,body.neon-off::after{display:none!important;animation:none
 .calendar-day-entry:hover{border-color:var(--green2);background:#19251c}
 .calendar-day-entry small{color:var(--muted);font-size:10px}
 .calendar-day-entry.event{border-right:2px solid #e05252}
-.calendar-day-entry.task,.calendar-day-entry.reminder{border-right:2px solid #b78cff}
+.calendar-day-entry.task,.calendar-day-entry.reminder{border-right:3px solid #54217f;background:linear-gradient(90deg,#1b1028,#11151d 72%)}
+.calendar-day-entry.task.is-pending{border-color:#54217f;background:linear-gradient(90deg,#241035,#11151d 76%)}
+.calendar-day-entry.task.is-completed{border-color:#e05252;background:linear-gradient(90deg,#351316,#171114 76%)}
+.calendar-day-entry.task.is-completed b{color:#ff8585}
+.calendar-day-entry.task.is-pending b{color:#c99aff}
 .calendar-item-focus{outline:1px solid #b78cff;box-shadow:0 0 18px #b78cff30;transition:box-shadow .2s}
 .calendar-event-detail{scroll-margin-top:22px}
 
