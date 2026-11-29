@@ -3,7 +3,7 @@
   const db = window.KFOX_SUPABASE;
   const $ = id => document.getElementById(id);
   const KEY = "kfox_workspace_v2";
-  const empty = () => ({tasks:[],dossiers:[],events:[],training:[],dentistryClasses:[],dentistryTasks:[],dentistryNotes:[]});
+  const empty = () => ({tasks:[],dossiers:[],events:[],training:[],dentistryClasses:[],dentistryTasks:[],dentistryNotes:[],dentalLinks:[],dentalCredentials:[]});
   let data = loadLocal(), userId = null, ready = false, syncing = false;
   let deletedTaskIds = new Set(Array.isArray(data._deletedTaskIds)?data._deletedTaskIds:[]);
   let deletedWorkspaceIds = Object.fromEntries(Object.entries(data._deletedWorkspaceIds||{}).map(([key,ids])=>[key,new Set(Array.isArray(ids)?ids:[])]));
@@ -348,27 +348,83 @@
   let dentistryClassFormDay="";
   function renderDentistryClasses(){
     const root=$("dentistryClassRows");if(!root)return;
-    // Ignore the old empty weekday placeholders and keep real saved classes.
     data.dentistryClasses=data.dentistryClasses.filter(row=>String(row.course||"").trim());
-    data.dentistryClasses.forEach(row=>{if(!row.teacher)row.teacher=row.room||"";});
-    root.innerHTML=dentalWeekdays.map(day=>{
-      const rows=data.dentistryClasses.filter(row=>row.day===day).sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99"));
-      const list=rows.length?rows.map(row=>'<div class="dentistry-class-row"><time>'+esc(row.time||"—")+'</time><div><strong>'+esc(row.course)+'</strong><small>'+esc(row.teacher||"بدون نام استاد")+'</small></div><button type="button" class="workspace-delete" data-class-delete="'+esc(row.id)+'" aria-label="حذف کلاس">×</button></div>').join(""):'<div class="dentistry-class-empty">هنوز کلاسی برای این روز ثبت نشده.</div>';
-      const form= dentistryClassFormDay===day ? '<form class="dentistry-class-form" data-class-form="'+esc(day)+'"><label>ساعت کلاس<input name="time" type="time" required></label><label>نام کلاس<input name="course" maxlength="100" placeholder="مثلاً آناتومی" required></label><label>نام معلم / استاد<input name="teacher" maxlength="100" placeholder="نام استاد" required></label><div class="dentistry-class-form-actions"><button class="primary-btn" type="submit">ذخیره کلاس</button><button class="archive-action" type="button" data-class-cancel>انصراف</button></div></form>' : "";
-      return '<section class="dentistry-weekday"><div class="dentistry-weekday-head"><h3>'+day+'</h3><button type="button" class="archive-action" data-class-add="'+day+'">＋ افزودن کلاس</button></div><div class="dentistry-class-list">'+list+'</div>'+form+'</section>';
-    }).join("");
+    root.innerHTML='<div class="dentistry-timetable-wrap"><table class="dentistry-timetable"><thead><tr><th>روز</th><th>ساعت شروع</th><th>ساعت پایان</th><th>درس</th><th>استاد</th><th>توضیحات</th><th>آدرس کلاس</th><th>مدیریت</th></tr></thead><tbody>'+
+      dentalWeekdays.map(day=>{
+        const rows=data.dentistryClasses.filter(row=>row.day===day).sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99"));
+        if(!rows.length)return '<tr><th>'+day+'</th><td colspan="7" class="dentistry-table-empty">کلاسی ثبت نشده</td></tr>';
+        return rows.map((row,index)=>'<tr><th>'+(index===0?day:'')+'</th><td>'+esc(row.time||"—")+'</td><td>'+esc(row.endTime||"—")+'</td><td><strong>'+esc(row.course)+'</strong></td><td>'+esc(row.teacher||"—")+'</td><td>'+esc(row.description||"—")+'</td><td>'+esc(row.address||"—")+'</td><td><button type="button" class="archive-action" data-class-edit="'+esc(row.id)+'">ویرایش</button> <button type="button" class="workspace-delete" data-class-delete="'+esc(row.id)+'" aria-label="حذف کلاس">×</button></td></tr>').join("");
+      }).join("")+'</tbody></table></div>'+
+      '<div class="dentistry-class-add-row"><button type="button" class="primary-btn" data-class-add>＋ افزودن کلاس</button></div>'+
+      (dentistryClassFormDay!==""?'<form class="dentistry-class-form dentistry-class-form-wide" id="dentistryClassEditor"><label>روز کلاس<select name="day">'+dentalWeekdays.map(day=>'<option value="'+day+'" '+(day===dentistryClassFormDay?'selected':'')+'>'+day+'</option>').join("")+'</select></label><label>ساعت شروع<input name="time" type="time" required></label><label>ساعت پایان<input name="endTime" type="time" required></label><label>نام درس<input name="course" maxlength="100" placeholder="مثلاً آناتومی" required></label><label>نام استاد<input name="teacher" maxlength="100" placeholder="نام استاد"></label><label>توضیحات<input name="description" maxlength="300" placeholder="توضیحات کلاس"></label><label>آدرس / محل کلاس<input name="address" maxlength="300" placeholder="ساختمان، طبقه، شماره کلاس یا لینک نقشه"></label><div class="dentistry-class-form-actions"><button class="primary-btn" type="submit">ذخیره کلاس</button><button class="archive-action" type="button" data-class-cancel>انصراف</button></div></form>':'');
     enhanceTimeInputs(root);
-    root.querySelectorAll("[data-class-add]").forEach(button=>button.addEventListener("click",()=>{dentistryClassFormDay=button.dataset.classAdd;renderDentistryClasses();root.querySelector("[data-class-form] input")?.focus();}));
-    root.querySelectorAll("[data-class-cancel]").forEach(button=>button.addEventListener("click",()=>{dentistryClassFormDay="";renderDentistryClasses();}));
-    root.querySelectorAll("[data-class-form]").forEach(form=>form.addEventListener("submit",async event=>{
-      event.preventDefault();const values=new FormData(form),course=String(values.get("course")||"").trim(),time=String(values.get("time")||""),teacher=String(values.get("teacher")||"").trim();
-      if(!course||!time||!teacher)return;
-      data.dentistryClasses.push({id:uid(),day:form.dataset.classForm,course,time,teacher});
-      dentistryClassFormDay="";await persist();renderDentistryClasses();
-      $("dentistryClassFeedback").textContent="کلاس ثبت و بر اساس ساعت مرتب شد.";
+    root.querySelector("[data-class-add]")?.addEventListener("click",()=>{dentistryClassFormDay=dentalWeekdays[0];dentistryEditingId=null;renderDentistryClasses();});
+    root.querySelector("[data-class-cancel]")?.addEventListener("click",()=>{dentistryClassFormDay="";dentistryEditingId=null;renderDentistryClasses();});
+    root.querySelectorAll("[data-class-edit]").forEach(button=>button.addEventListener("click",()=>{
+      const row=data.dentistryClasses.find(item=>item.id===button.dataset.classEdit);if(!row)return;
+      dentistryClassFormDay=row.day;dentistryEditingId=row.id;renderDentistryClasses();
+      const form=$("dentistryClassEditor");if(!form)return;
+      for(const key of ["day","time","endTime","course","teacher","description","address"])if(form.elements[key])form.elements[key].value=row[key]||"";
+      form.scrollIntoView({behavior:"smooth",block:"center"});
     }));
-    root.querySelectorAll("[data-class-delete]").forEach(button=>button.addEventListener("click",async()=>{markWorkspaceDeleted("dentistryClasses",button.dataset.classDelete);data.dentistryClasses=data.dentistryClasses.filter(row=>row.id!==button.dataset.classDelete);await persist();renderDentistryClasses();}));
+    root.querySelector("#dentistryClassEditor")?.addEventListener("submit",async event=>{
+      event.preventDefault();const form=event.currentTarget,values=new FormData(form);
+      const row={id:dentistryEditingId||uid(),day:String(values.get("day")||""),time:String(values.get("time")||""),endTime:String(values.get("endTime")||""),course:String(values.get("course")||"").trim(),teacher:String(values.get("teacher")||"").trim(),description:String(values.get("description")||"").trim(),address:String(values.get("address")||"").trim()};
+      if(!row.course||!row.time||!row.endTime)return;
+      if(row.endTime<=row.time){$("dentistryClassFeedback").textContent="ساعت پایان باید بعد از ساعت شروع باشد.";return;}
+      const index=data.dentistryClasses.findIndex(item=>item.id===row.id);
+      if(index>=0)data.dentistryClasses[index]=row;else data.dentistryClasses.push(row);
+      dentistryClassFormDay="";dentistryEditingId=null;await persist();renderDentistryClasses();
+      $("dentistryClassFeedback").textContent="کلاس ذخیره شد و در جدول هفتگی نمایش داده می‌شود.";
+    });
+    root.querySelectorAll("[data-class-delete]").forEach(button=>button.addEventListener("click",async()=>{
+      markWorkspaceDeleted("dentistryClasses",button.dataset.classDelete);
+      data.dentistryClasses=data.dentistryClasses.filter(row=>row.id!==button.dataset.classDelete);
+      await persist();renderDentistryClasses();
+    }));
   }
+
+  function renderDentalLinks(){
+    const root=$("dentalLinksList");if(!root)return;
+    root.innerHTML=data.dentalLinks.length?data.dentalLinks.map(row=>'<article class="dental-link-item"><a href="'+esc(row.url)+'" target="_blank" rel="noopener noreferrer">'+esc(row.title)+' ↗</a><div><button type="button" class="archive-action" data-link-edit="'+esc(row.id)+'">ویرایش</button><button type="button" class="workspace-delete" data-link-delete="'+esc(row.id)+'">حذف</button></div></article>').join(""):'<div class="empty-state">هنوز لینکی اضافه نشده است.</div>';
+    root.querySelectorAll("[data-link-edit]").forEach(button=>button.onclick=async()=>{
+      const row=data.dentalLinks.find(x=>x.id===button.dataset.linkEdit);if(!row)return;
+      const title=prompt("عنوان لینک:",row.title);if(title===null)return;
+      const url=prompt("آدرس کامل لینک:",row.url);if(url===null)return;
+      if(!title.trim()||!/^https?:\/\//i.test(url.trim())){ $("dentalLinkFeedback").textContent="عنوان و آدرس معتبر با http یا https لازم است.";return;}
+      row.title=title.trim();row.url=url.trim();await persist();renderDentalLinks();
+    });
+    root.querySelectorAll("[data-link-delete]").forEach(button=>button.onclick=async()=>{
+      data.dentalLinks=data.dentalLinks.filter(x=>x.id!==button.dataset.linkDelete);await persist();renderDentalLinks();
+    });
+  }
+  $("dentalLinkForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();const title=$("dentalLinkTitle").value.trim(),url=$("dentalLinkUrl").value.trim();
+    if(!title||!/^https?:\/\//i.test(url)){$("dentalLinkFeedback").textContent="آدرس باید با http:// یا https:// شروع شود.";return;}
+    data.dentalLinks.push({id:uid(),title,url});await persist();event.currentTarget.reset();renderDentalLinks();$("dentalLinkFeedback").textContent="لینک اضافه شد.";
+  });
+
+  function renderDentalCredentials(){
+    const root=$("dentalCredentialsList");if(!root)return;
+    root.innerHTML=data.dentalCredentials.length?data.dentalCredentials.map(row=>'<article class="dental-credential-item"><div class="dental-credential-head"><strong>'+esc(row.service)+'</strong><div><button type="button" class="archive-action" data-credential-edit="'+esc(row.id)+'">ویرایش</button><button type="button" class="workspace-delete" data-credential-delete="'+esc(row.id)+'">حذف</button></div></div><dl><dt>نام کاربری</dt><dd>'+esc(row.username||"—")+'</dd><dt>رمز عبور</dt><dd>'+esc(row.password||"—")+'</dd><dt>توضیحات</dt><dd>'+esc(row.note||"—")+'</dd></dl></article>').join(""):'<div class="empty-state">هنوز اطلاعات ورودی ثبت نشده است.</div>';
+    root.querySelectorAll("[data-credential-edit]").forEach(button=>button.onclick=async()=>{
+      const row=data.dentalCredentials.find(x=>x.id===button.dataset.credentialEdit);if(!row)return;
+      const service=prompt("نام سامانه:",row.service);if(service===null)return;
+      const username=prompt("نام کاربری:",row.username||"");if(username===null)return;
+      const password=prompt("رمز عبور:",row.password||"");if(password===null)return;
+      const note=prompt("توضیحات:",row.note||"");if(note===null)return;
+      row.service=service.trim();row.username=username;row.password=password;row.note=note;await persist();renderDentalCredentials();
+    });
+    root.querySelectorAll("[data-credential-delete]").forEach(button=>button.onclick=async()=>{
+      data.dentalCredentials=data.dentalCredentials.filter(x=>x.id!==button.dataset.credentialDelete);await persist();renderDentalCredentials();
+    });
+  }
+  $("dentalCredentialForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();data.dentalCredentials.push({id:uid(),service:$("dentalCredentialService").value.trim(),username:$("dentalCredentialUsername").value,password:$("dentalCredentialPassword").value,note:$("dentalCredentialNote").value});
+    await persist();event.currentTarget.reset();renderDentalCredentials();$("dentalCredentialFeedback").textContent="اطلاعات ذخیره شد.";
+  });
+  renderDentalLinks();
+  renderDentalCredentials();
   function renderDentistrySelectedDay(){
     const panel=$("dentistryDayDetails"),list=$("dentistryDayItems"),heading=$("dentistryDayTitle");if(!panel||!list||!heading)return;
     if(!dentistrySelectedIso){panel.hidden=true;return;}panel.hidden=false;heading.textContent=jalaliDate(dentistrySelectedIso);
