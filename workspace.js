@@ -379,8 +379,8 @@
         return rows.map((row,index)=>'<tr><th>'+(index===0?day:'')+'</th><td>'+esc(row.time||"—")+'</td><td>'+esc(row.endTime||"—")+'</td><td><strong>'+esc(row.course)+'</strong></td><td>'+esc(row.teacher||"—")+'</td><td>'+esc(row.description||"—")+'</td><td>'+esc(row.address||"—")+'</td><td><button type="button" class="archive-action" data-class-edit="'+esc(row.id)+'">ویرایش</button> <button type="button" class="workspace-delete" data-class-delete="'+esc(row.id)+'" aria-label="حذف کلاس">×</button></td></tr>').join("");
       }).join("")+'</tbody></table></div>'+
       '<div class="dentistry-class-add-row"><button type="button" class="primary-btn" data-class-add>＋ افزودن کلاس</button></div>'+
-      (dentistryClassFormDay!==""?'<form class="dentistry-class-form dentistry-class-form-wide" id="dentistryClassEditor"><label>روز کلاس<select name="day">'+dentalWeekdays.map(day=>'<option value="'+day+'" '+(day===dentistryClassFormDay?'selected':'')+'>'+day+'</option>').join("")+'</select></label><label>ساعت شروع<input name="time" type="time" required></label><label>ساعت پایان<input name="endTime" type="time" required></label><label>نام درس<input name="course" maxlength="100" placeholder="مثلاً آناتومی" required></label><label>نام استاد<input name="teacher" maxlength="100" placeholder="نام استاد"></label><label>توضیحات<input name="description" maxlength="300" placeholder="توضیحات کلاس"></label><label>آدرس / محل کلاس<input name="address" maxlength="300" placeholder="ساختمان، طبقه، شماره کلاس یا لینک نقشه"></label><div class="dentistry-class-form-actions"><button class="primary-btn" type="submit">ذخیره کلاس</button><button class="archive-action" type="button" data-class-cancel>انصراف</button></div></form>':'');
-    enhanceTimeInputs(root);
+      (dentistryClassFormDay!==""?'<form class="dentistry-class-form dentistry-class-form-wide" id="dentistryClassEditor"><label>روز کلاس<select name="day">'+dentalWeekdays.map(day=>'<option value="'+day+'" '+(day===dentistryClassFormDay?'selected':'')+'>'+day+'</option>').join("")+'</select></label><label>ساعت شروع<input class="dental-time-input" name="time" type="text" inputmode="numeric" maxlength="5" pattern="(?:[01]\\d|2[0-3]):[0-5]\\d" placeholder="مثلاً 08:30" title="چهار رقم وارد کن؛ مثلاً 0830" autocomplete="off" required></label><label>ساعت پایان<input class="dental-time-input" name="endTime" type="text" inputmode="numeric" maxlength="5" pattern="(?:[01]\\d|2[0-3]):[0-5]\\d" placeholder="مثلاً 10:00" title="چهار رقم وارد کن؛ مثلاً 1000" autocomplete="off" required></label><label>نام درس<input name="course" maxlength="100" placeholder="مثلاً آناتومی" required></label><label>نام استاد<input name="teacher" maxlength="100" placeholder="نام استاد"></label><label>توضیحات<input name="description" maxlength="300" placeholder="توضیحات کلاس"></label><label>آدرس / محل کلاس<input name="address" maxlength="300" placeholder="ساختمان، طبقه، شماره کلاس یا لینک نقشه"></label><div class="dentistry-class-form-actions"><button class="primary-btn" type="submit">ذخیره کلاس</button><button class="archive-action" type="button" data-class-cancel>انصراف</button></div></form>':'')
+    root.querySelectorAll(".dental-time-input").forEach(input=>input.addEventListener("input",()=>{const digits=input.value.replace(/\D/g,"").slice(0,4);input.value=digits.length>2?digits.slice(0,2)+":"+digits.slice(2):digits;}));
     root.querySelector("[data-class-add]")?.addEventListener("click",()=>{dentistryClassFormDay=dentalWeekdays[0];dentistryEditingId=null;renderDentistryClasses();});
     root.querySelector("[data-class-cancel]")?.addEventListener("click",()=>{dentistryClassFormDay="";dentistryEditingId=null;renderDentistryClasses();});
     root.querySelectorAll("[data-class-edit]").forEach(button=>button.addEventListener("click",()=>{
@@ -394,6 +394,8 @@
       event.preventDefault();const form=event.currentTarget,values=new FormData(form);
       const row={id:dentistryEditingId||uid(),day:String(values.get("day")||""),time:String(values.get("time")||""),endTime:String(values.get("endTime")||""),course:String(values.get("course")||"").trim(),teacher:String(values.get("teacher")||"").trim(),description:String(values.get("description")||"").trim(),address:String(values.get("address")||"").trim()};
       if(!row.course||!row.time||!row.endTime)return;
+      const validTime=value=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+      if(!validTime(row.time)||!validTime(row.endTime)){$("dentistryClassFeedback").textContent="ساعت را چهار رقم وارد کن؛ مثلاً 0830 یا 1430.";return;}
       if(row.endTime<=row.time){$("dentistryClassFeedback").textContent="ساعت پایان باید بعد از ساعت شروع باشد.";return;}
       const index=data.dentistryClasses.findIndex(item=>item.id===row.id);
       if(index>=0)data.dentistryClasses[index]=row;else data.dentistryClasses.push(row);
@@ -640,11 +642,17 @@
     }catch(err){userId=null;ready=false;feedback("برای همگام‌سازی، ابتدا فایل SQL همراه پروژه را در Supabase اجرا کن. اطلاعات فعلی روی این دستگاه محفوظ است.");console.warn("KFOX workspace sync:",err.message);}
     finally{syncing=false;}
   }
+  let lastFocusSyncAt=0;
+  function refreshWorkspaceFromCloud(){
+    if(!db||!userId||syncing||Date.now()-lastFocusSyncAt<12000)return;
+    lastFocusSyncAt=Date.now();
+    db.auth.getSession().then(({data:session,error})=>{if(error)throw error;if(session?.session?.user)return sync(session.session.user);}).catch(error=>console.warn("KFOX focus sync:",error));
+  }
   if(db){
     db.auth.getSession().then(({data:session})=>{if(session?.session)sync(session.session.user);});
     db.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>{if(session?.user)sync(session.user).catch(err=>console.warn("KFOX workspace auth sync:",err));else{userId=null;ready=false;}},0);});
   }
   renderAll();
-  window.addEventListener("focus",()=>{renderWeeklyReview();renderStudyMedals();});
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden){renderWeeklyReview();renderStudyMedals();}});
+  window.addEventListener("focus",()=>{renderWeeklyReview();renderStudyMedals();refreshWorkspaceFromCloud();});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){renderWeeklyReview();renderStudyMedals();refreshWorkspaceFromCloud();}});
 })();
