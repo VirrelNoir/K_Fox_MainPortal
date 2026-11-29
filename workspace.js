@@ -307,7 +307,7 @@
   function dayEntries(iso){
     return [
       ...data.events.filter(x=>x.date===iso).map(x=>({kind:"event",id:x.id,title:x.title,detail:(x.note||"رویداد")+(x.notificationId?" · یادآوری فعال":""),target:"event-record-"+x.id})),
-      ...data.tasks.filter(x=>x.due===iso).map(x=>({kind:"task",id:x.id,title:x.title,detail:"وظیفه · "+(x.project||"بدون دسته‌بندی")+(x.notificationId?" · یادآوری فعال":""),target:"task-record-"+x.id}))
+      ...data.tasks.filter(x=>x.due===iso).map(x=>({kind:"task",status:(x.status==="done"||x.done)?"done":"pending",id:x.id,title:x.title,detail:"وظیفه · "+(x.project||"بدون دسته‌بندی")+(x.notificationId?" · یادآوری فعال":""),target:"task-record-"+x.id}))
     ];
   }
   function renderSelectedDay(){
@@ -318,7 +318,7 @@
     heading.textContent=jalaliDate(selectedCalendarIso);
     panel.hidden=false;
     syncCalendarEntryFields();
-    list.innerHTML=entries.length?entries.map(x=>'<button type="button" class="calendar-day-entry '+x.kind+'" data-calendar-target="'+esc(x.target)+'"><b>'+esc(x.title)+'</b><small>'+esc(x.detail)+'</small></button>').join(""):'<div class="empty-state">برای این روز هنوز وظیفه یا رویدادی ثبت نشده است.</div>';
+    list.innerHTML=entries.length?entries.map(x=>'<button type="button" class="calendar-day-entry '+x.kind+(x.kind==="task"?" "+(x.status==="done"?"is-completed":"is-pending"):"")+'" data-calendar-target="'+esc(x.target)+'"><b>'+esc(x.title)+'</b><small>'+esc(x.detail)+(x.kind==="task"?(x.status==="done"?" · تکمیل‌شده":" · تکمیل‌نشده"):"")+'</small></button>').join(""):'<div class="empty-state">برای این روز هنوز وظیفه یا رویدادی ثبت نشده است.</div>';
     list.querySelectorAll("[data-calendar-target]").forEach(button=>button.addEventListener("click",()=>{
       const target=document.getElementById(button.dataset.calendarTarget);
       target?.scrollIntoView({behavior:"smooth",block:"center"});
@@ -332,7 +332,9 @@
     title.textContent=jalaliMonthName(first);
     const weekdays=["شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه"];
     const eventDays=new Set(data.events.map(item=>item.date).filter(Boolean));
-    const purpleDays=new Set([...data.tasks.map(x=>x.due),...data.events.filter(x=>x.notificationId).map(x=>x.date)].filter(Boolean));
+    const completedTaskDays=new Set(data.tasks.filter(x=>x.status==="done"||x.done).map(x=>x.due).filter(Boolean));
+    const pendingTaskDays=new Set(data.tasks.filter(x=>x.status!=="done"&&!x.done).map(x=>x.due).filter(Boolean));
+    const purpleDays=new Set(data.events.filter(x=>x.notificationId).map(x=>x.date).filter(Boolean));
     grid.innerHTML=weekdays.map(x=>'<div class="jalali-calendar-weekday">'+x+'</div>').join("");
     const offset=(first.getDay()+1)%7;
     let d=new Date(first);d.setDate(first.getDate()-offset);
@@ -342,9 +344,9 @@
       const isToday=d.getFullYear()===today.getFullYear()&&d.getMonth()===today.getMonth()&&d.getDate()===today.getDate();
       const cell=document.createElement("button");
       cell.type="button";
-      cell.className="jalali-calendar-day"+(same?"":" outside")+(isToday?" today":"")+(eventDays.has(iso)?" has-event":"")+(purpleDays.has(iso)?" has-reminder":"")+(selectedCalendarIso===iso?" selected":"");
+      cell.className="jalali-calendar-day"+(same?"":" outside")+(isToday?" today":"")+(eventDays.has(iso)?" has-event":"")+(completedTaskDays.has(iso)?" has-completed-task":"")+(pendingTaskDays.has(iso)?" has-pending-task":"")+(purpleDays.has(iso)?" has-reminder":"")+(selectedCalendarIso===iso?" selected":"");
       cell.textContent=new Intl.NumberFormat("fa-IR").format(p.day);
-      cell.title=jalaliDate(iso)+(eventDays.has(iso)?" • رویداد ثبت‌شده":"")+(purpleDays.has(iso)?" • اعلان یا وظیفه":"");
+      cell.title=jalaliDate(iso)+(eventDays.has(iso)?" • رویداد ثبت‌شده":"")+(completedTaskDays.has(iso)?" • وظیفه تکمیل‌شده":"")+(pendingTaskDays.has(iso)?" • وظیفه تکمیل‌نشده":"")+(purpleDays.has(iso)?" • یادآوری":"");
       cell.setAttribute("aria-label",jalaliDate(iso)+"؛ نمایش موارد ثبت‌شده");
       cell.addEventListener("click",()=>{
         selectedCalendarIso=iso;
