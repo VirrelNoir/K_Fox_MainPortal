@@ -544,26 +544,28 @@
         <div class="panel-heading"><span>✚</span> ACADEMIC BRIEF <small>راهنمای شروع</small></div>
         <p>فعلاً روی پایه‌های علمی تمرکز کن: آناتومی، فیزیولوژی، زیست‌شناسی سلولی و واژگان علمی انگلیسی. لازم نیست پیش از شروع دانشگاه سراغ درمان، تشخیص یا مهارت‌های بالینی بروی؛ این موارد باید طبق برنامه و زیر نظر استاد آموزش داده شوند.</p>
       </div>
-      <div class="section-heading"><div>FOUNDATION LIBRARY / منابع پایه</div><span class="section-note">OPEN & UNIVERSITY-LEVEL MATERIAL</span></div>
-      <div class="training-grid academy-grid">
-        <article class="training-card">
-          <div class="training-number">01 / CORE</div><div class="training-icon">◈</div>
-          <div class="training-category">ANATOMY & PHYSIOLOGY</div><h3>آناتومی و فیزیولوژی انسان</h3>
-          <p>کتاب دانشگاهی رایگان OpenStax؛ برای شناخت دستگاه‌های بدن، ساختارها و عملکرد طبیعی آن‌ها. بهترین نقطه‌ی شروع علمی این اتاقک.</p>
-          <div class="resource">PRIMARY FOUNDATION TEXTBOOK</div><a href="https://openstax.org/details/books/anatomy-and-physiology-2e" target="_blank" rel="noopener">OPEN THE TEXTBOOK ↗</a>
-        </article>
-        <article class="training-card">
-          <div class="training-number">02 / DENTAL</div><div class="training-icon">✚</div>
-          <div class="training-category">DENTAL ANATOMY & OCCLUSION</div><h3>آشنایی با آناتومی دندان</h3>
-          <p>صفحه‌ی برنامه‌ی آموزشی دانشکده دندان‌پزشکی دانشگاه میشیگان؛ معرفی درس آناتومی دندان، مورفولوژی و اکلوژن در برنامه‌ی دانشجویان دندان‌پزشکی.</p>
-          <div class="resource">UNIVERSITY CURRICULUM REFERENCE</div><a href="https://dent.umich.edu/education/academic-programs/doctor-dental-surgery/curriculum" target="_blank" rel="noopener">VIEW DENTAL CURRICULUM ↗</a>
-        </article>
-        <article class="training-card">
-          <div class="training-number">03 / OPEN COURSE</div><div class="training-icon">▤</div>
-          <div class="training-category">DENTISTRY OPEN EDUCATION</div><h3>منابع آزاد دندان‌پزشکی</h3>
-          <p>مجموعه‌ی منابع آموزشی آزاد دانشگاه میشیگان در موضوعاتی مانند علوم ترمیمی، اندودانتیکس، پروتز و ارتباط با بیمار.</p>
-          <div class="resource">UNIVERSITY OPEN EDUCATIONAL RESOURCES</div><a href="https://open.umich.edu/find/open-educational-resources/dentistry" target="_blank" rel="noopener">EXPLORE DENTISTRY RESOURCES ↗</a>
-        </article>
+      <div class="section-heading"><div>UNIVERSITY LINKS / لینک‌های دانشکده</div><span class="section-note">لینک‌های موردنیاز دانشگاه را مدیریت کن</span></div>
+      <div class="panel dentistry-links-panel">
+        <form id="dentalLinkForm" class="workspace-fields dental-form">
+          <label>عنوان لینک<input id="dentalLinkTitle" maxlength="100" placeholder="مثلاً سامانه تغذیه" required></label>
+          <label>آدرس لینک<input id="dentalLinkUrl" type="url" maxlength="1000" placeholder="https://..." required></label>
+          <button class="primary-btn" type="submit">افزودن لینک</button>
+        </form>
+        <p id="dentalLinkFeedback" class="form-feedback" role="status"></p>
+        <div id="dentalLinksList" class="dental-links-list"></div>
+      </div>
+      <div class="section-heading"><div>ACCOUNT NOTES / اطلاعات ورود</div><span class="section-note">یادداشت شخصی نام کاربری و رمزها</span></div>
+      <div class="panel dental-credentials-panel">
+        <p class="gym-hint">این اطلاعات بدون رمزگذاری و به‌صورت متن قابل‌مشاهده ذخیره می‌شوند. آن‌ها را فقط برای حساب‌هایی وارد کن که ذخیره‌کردنشان در این سایت برایت قابل‌قبول است.</p>
+        <form id="dentalCredentialForm" class="workspace-fields dental-form">
+          <label>نام سامانه / سایت<input id="dentalCredentialService" maxlength="100" placeholder="مثلاً سامانه آموزشی" required></label>
+          <label>نام کاربری<input id="dentalCredentialUsername" maxlength="200" placeholder="نام کاربری"></label>
+          <label>رمز عبور<input id="dentalCredentialPassword" type="text" maxlength="500" placeholder="رمز عبور"></label>
+          <label>توضیحات<textarea id="dentalCredentialNote" rows="2" maxlength="1000" placeholder="نکته یا توضیح دلخواه"></textarea></label>
+          <button class="primary-btn" type="submit">ذخیره اطلاعات</button>
+        </form>
+        <p id="dentalCredentialFeedback" class="form-feedback" role="status"></p>
+        <div id="dentalCredentialsList" class="dental-credentials-list"></div>
       </div>
       <div class="panel pdf-shortcut-panel"><div class="panel-heading">CENTRAL PDF LIBRARY <small>کتابخانه مشترک منابع</small></div><p>کتاب‌ها و جزوه‌ها را یک‌بار بارگذاری کن و از این بخش یا اتاق تحلیل به آن‌ها دسترسی داشته باش.</p><button type="button" class="primary-btn" data-goto="pdf-library">OPEN PDF LIBRARY ↗</button></div>
       <div class="panel dental-performance-panel">
