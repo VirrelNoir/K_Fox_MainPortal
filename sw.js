@@ -1,4 +1,4 @@
-const CACHE_NAME="kfox-shell-v119-lazy-data";
+const CACHE_NAME="kfox-shell-v120-network-first";
 const APP_FILES=["./","./index.html","./style.css?v=kfox-mobile-clean-2","./script.js?v=kfox-lazy-data-1","./favicon.svg","./manifest.webmanifest","./pwa-icon.svg","./pwa-icon-192.png","./pwa-icon-maskable-512.png"];
 self.addEventListener("install",event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE_NAME);
@@ -34,13 +34,18 @@ self.addEventListener("fetch",event=>{
     const path=url.pathname;
     const isStatic=/\.(?:js|css|svg|png|jpe?g|webp|woff2?|ico)$/i.test(path);
     if(isStatic){
-      const cached=await cache.match(event.request);
-      if(cached){
-        // Serve local assets immediately, then refresh the cache in the background.
-        fetch(new Request(event.request,{cache:"no-store"})).then(response=>{
-          if(response&&response.ok&&response.type!=="opaque")return cache.put(event.request,response);
-        }).catch(()=>{});
-        return cached;
+      // Network first prevents an old cached JS/CSS file from masking a new
+      // deployment. Use the cache only when the network is unavailable.
+      try{
+        const fresh=await fetch(new Request(event.request,{cache:"no-store"}));
+        if(fresh&&fresh.ok&&fresh.type!=="opaque"){
+          await cache.put(event.request,fresh.clone()).catch(()=>{});
+        }
+        return fresh;
+      }catch(error){
+        const cached=await cache.match(event.request)||await caches.match(event.request,{ignoreSearch:true});
+        if(cached)return cached;
+        return Response.error();
       }
     }
     try{
