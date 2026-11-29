@@ -2637,3 +2637,26 @@ html body #gym .gym-hero-copy p{color:#e3eadc!important;font-size:12px!important
  html body #gym .gym-hero-copy{width:100%!important;margin:0!important;padding:9px 12px!important}
  html body #gym .gym-hero-art svg{width:104%!important;left:-2%!important;bottom:-3%!important}
 }
+
+
+/* Dentistry workspace refinements */
+#dentistry .dentistry-links-panel,#dentistry .dental-credentials-panel{margin-bottom:18px}
+#dentistry .dental-links-list,#dentistry .dental-credentials-list{display:grid;gap:10px;margin-top:14px}
+#dentistry .dental-link-item,#dentistry .dental-credential-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 15px;border:1px solid rgba(151,181,143,.24);border-radius:14px;background:rgba(8,15,10,.28)}
+#dentistry .dental-link-item a{color:var(--text,#e8eadf);font-weight:700;overflow-wrap:anywhere}
+#dentistry .dental-link-item>div,#dentistry .dental-credential-head>div{display:flex;gap:7px;flex-wrap:wrap}
+#dentistry .dental-credential-item{display:block}
+#dentistry .dental-credential-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px}
+#dentistry .dental-credential-item dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:7px 12px;margin:0;font-size:13px}
+#dentistry .dental-credential-item dt{color:var(--muted,#aab2a8)}
+#dentistry .dental-credential-item dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+#dentistry2 .dentistry-timetable-wrap{overflow-x:auto;width:100%;margin-top:12px}
+#dentistry2 .dentistry-timetable{width:100%;min-width:880px;border-collapse:collapse;font-size:12px}
+#dentistry2 .dentistry-timetable th,#dentistry2 .dentistry-timetable td{padding:11px 9px;text-align:right;border-bottom:1px solid rgba(151,181,143,.18);vertical-align:top}
+#dentistry2 .dentistry-timetable thead th{color:#c9d5c7;background:rgba(120,150,120,.10);white-space:nowrap}
+#dentistry2 .dentistry-timetable tbody th{white-space:nowrap;color:#d8c58f}
+#dentistry2 .dentistry-table-empty{text-align:center!important;color:var(--muted,#aab2a8)}
+#dentistry2 .dentistry-class-add-row{display:flex;justify-content:flex-start;margin-top:15px}
+#dentistry2 .dentistry-class-form-wide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px;padding:16px;border:1px solid rgba(151,181,143,.24);border-radius:16px;background:rgba(8,15,10,.28)}
+#dentistry2 .dentistry-class-form-wide .dentistry-class-form-actions{grid-column:1/-1;display:flex;gap:8px}
+@media(max-width:700px){#dentistry .dental-link-item,#dentistry .dental-credential-head{align-items:flex-start;flex-direction:column}#dentistry2 .dentistry-class-form-wide{grid-template-columns:1fr}#dentistry .dental-credential-item dl{grid-template-columns:90px minmax(0,1fr)}}
