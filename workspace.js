@@ -5,6 +5,7 @@
   const KEY = "kfox_workspace_v2";
   const empty = () => ({tasks:[],dossiers:[],events:[],training:[],dentistryClasses:[],dentistryTasks:[],dentistryNotes:[],dentalLinks:[],dentalCredentials:[]});
   let data = loadLocal(), userId = null, ready = false, syncing = false;
+  let cloudSaveTimer = null, cloudSaveRunning = false, cloudSaveRevision = 0;
   let deletedTaskIds = new Set(Array.isArray(data._deletedTaskIds)?data._deletedTaskIds:[]);
   let deletedWorkspaceIds = Object.fromEntries(Object.entries(data._deletedWorkspaceIds||{}).map(([key,ids])=>[key,new Set(Array.isArray(ids)?ids:[])]));
   function markWorkspaceDeleted(collection,id){if(!id)return;if(!deletedWorkspaceIds[collection])deletedWorkspaceIds[collection]=new Set();deletedWorkspaceIds[collection].add(id);data._deletedWorkspaceIds=Object.fromEntries(Object.entries(deletedWorkspaceIds).map(([key,ids])=>[key,[...ids]]));}
@@ -39,13 +40,35 @@
     if(Number.isNaN(date.getTime()))return value;
     return new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric"}).format(date);
   };
-  async function persist(){
+  function scheduleCloudSave(){
+    if(cloudSaveTimer)clearTimeout(cloudSaveTimer);
+    cloudSaveTimer=setTimeout(runCloudSave,250);
+  }
+  async function runCloudSave(){
+    cloudSaveTimer=null;
+    if(cloudSaveRunning||!db||!userId||!ready)return;
+    cloudSaveRunning=true;
+    const revision=cloudSaveRevision;
+    const snapshot=JSON.parse(JSON.stringify(data));
+    try{
+      const {error}=await db.from("kfox_workspace_data").upsert({owner_id:userId,workspace:snapshot,updated_at:dateNow()},{onConflict:"owner_id"});
+      if(error)throw error;
+      if(revision===cloudSaveRevision)feedback("ذخیره روی دستگاه و فضای ابری انجام شد.");
+    }catch(error){
+      console.error("KFOX cloud save:",error);
+      feedback("اطلاعات فوراً روی دستگاه ذخیره شد؛ همگام‌سازی ابری با تأخیر یا خطا روبه‌رو شد.");
+    }finally{
+      cloudSaveRunning=false;
+      if(revision!==cloudSaveRevision)scheduleCloudSave();
+    }
+  }
+  function persist(){
     data._deletedTaskIds=[...deletedTaskIds];
     data._deletedWorkspaceIds=Object.fromEntries(Object.entries(deletedWorkspaceIds).map(([key,ids])=>[key,[...ids]]));
     saveLocal();
-    if(!db||!userId||!ready)return;
-    const {error}=await db.from("kfox_workspace_data").upsert({owner_id:userId,workspace:data,updated_at:dateNow()},{onConflict:"owner_id"});
-    if(error){ready=false;feedback("ذخیره‌ی ابری انجام نشد؛ اطلاعات فعلاً روی همین دستگاه نگه داشته شد. جدول Workspace را در Supabase بررسی کن.");console.error(error);}
+    cloudSaveRevision++;
+    if(db&&userId&&ready)scheduleCloudSave();
+    return Promise.resolve();
   }
   function feedback(msg){const el=$("backupFeedback");if(el)el.textContent=msg;}
   function enhanceTimeInput(input){
