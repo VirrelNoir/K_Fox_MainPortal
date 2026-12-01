@@ -689,7 +689,8 @@ function renderAssets(){
  setFinanceMoney("financeDollarRate",d.dollarRate);
  $("#financeDollarAmount").value=d.dollarAmount||0;
  $("#financialTotal").textContent=toman(financeTotal(d));
- $("#financialBreakdown").textContent="نقد: "+toman(balances.cash)+" · بانک: "+toman(financeBankTotal(d))+" · سکه: "+toman(financeCoinTotal(d))+" · دلار: "+toman(Number(d.dollarAmount||0)*Number(d.dollarRate||0))+(d.legacyValue?" · دارایی قدیمی: "+toman(d.legacyValue):"");
+ const bankBreakdown=(d.bankAccounts||[]).map(account=>account.name+": "+toman(balances.banks[account.id]||0)).join(" · ");
+ $("#financialBreakdown").textContent="نقد: "+toman(balances.cash)+" · بانک‌ها: "+toman(financeBankTotal(d))+(bankBreakdown?" · "+bankBreakdown:"")+" · سکه: "+toman(financeCoinTotal(d))+" · دلار: "+toman(Number(d.dollarAmount||0)*Number(d.dollarRate||0))+(d.legacyValue?" · دارایی قدیمی: "+toman(d.legacyValue):"");
  $("#financeCashCurrent").textContent=toman(balances.cash);$("#financeBankCurrent").textContent=toman(financeBankTotal(d));
  $("#financeGoldDate").textContent=d.goldPriceDate?"آخرین تاریخ ثبت قیمت: "+d.goldPriceDate:"قیمت طلا را خودت به‌صورت دستی به‌روز کن.";
  $("#financeDollarValue").textContent="ارزش "+new Intl.NumberFormat("fa-IR").format(d.dollarAmount||0)+" دلار: "+toman(Number(d.dollarAmount||0)*Number(d.dollarRate||0));
